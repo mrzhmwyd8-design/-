@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- دعم وضع التطبيق على الجوال (PWA Meta Tags) -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="حسابات العمال">
+    <title>إدارة حسابات عمال الشبكات</title>
+
+    <!-- خطوط جوجل العربية (Tajawal) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0284c7',
+                        secondary: '#0f172a',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input, textarea, select {
+            user-select: text;
+        }
+        /* إخفاء شريط التمرير مع السماح بالتمرير */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* تأثير ظهور النوافذ المنبثقة */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-animate {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-white shadow-inner">
+                    <i class="fa-solid fa-network-wired text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">حسابات عمال الشبكات</h1>
+                    <p class="text-[11px] text-slate-400">نظام الإدارة المالية المحلي</p>
+                </div>
+            </div>
+            <!-- أزرار النسخ الاحتياطي والاستعادة -->
+            <div class="flex items-center gap-2">
+                <button onclick="openBackupModal()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95" title="النسخ الاحتياطي والاستعادة">
+                    <i class="fa-solid fa-database"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+
+        <!-- قسم الملخص العلوي (Dashboard) -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- إجمالي العمال -->
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-medium">إجمالي العمال</span>
+                    <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+                </div>
+                <div id="dash-workers-count" class="text-xl font-extrabold text-slate-800">0</div>
+            </div>
+
+            <!-- إجمالي المستحقات -->
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-medium">إجمالي المستحقات</span>
+                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </span>
+                </div>
+                <div id="dash-total-earned" class="text-lg font-extrabold text-emerald-600 truncate">0</div>
+            </div>
+
+            <!-- إجمالي المدفوعات -->
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span class="text-xs font-medium">إجمالي المدفوعات</span>
+                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </span>
+                </div>
+                <div id="dash-total-paid" class="text-lg font-extrabold text-amber-600 truncate">0</div>
+            </div>
+
+            <!-- صافي المتبقي للعمال -->
+            <div class="bg-slate-900 text-white p-3.5 rounded-2xl shadow-md flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-300 mb-1">
+                    <span class="text-xs font-medium">صافي المتبقي لهم</span>
+                    <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-wallet"></i>
+                    </span>
+                </div>
+                <div id="dash-net-balance" class="text-lg font-extrabold text-sky-400 truncate">0</div>
+            </div>
+        </section>
+
+        <!-- شريط البحث والفلترة -->
+        <section class="flex gap-2">
+            <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="search-input" oninput="renderWorkers()" placeholder="ابحث باسم العامل أو التخصص..." 
+                    class="w-full bg-white border border-slate-200 rounded-xl py-3 pr-10 pl-4 text-sm focus:outline-none focus:border-sky-500 shadow-sm">
+            </div>
+            <select id="filter-balance" onchange="renderWorkers()" class="bg-white border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-700 focus:outline-none focus:border-sky-500 shadow-sm">
+                <option value="all">الكل</option>
+                <option value="positive">لهم رصيد</option>
+                <option value="negative">عليهم سلف</option>
+                <option value="zero">مصفّى (0)</option>
+            </select>
+        </section>
+
+        <!-- قائمة العمال -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-slate-700 text-base">قائمة العمال</h2>
+                <span id="filtered-count" class="text-xs text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-full">0 عامل</span>
+            </div>
+
+            <!-- حاوية البطاقات -->
+            <div id="workers-list" class="space-y-3">
+                <!-- يتم تعبئة البطاقات عبر JavaScript -->
+            </div>
+
+            <!-- حالة عدم وجود عمال -->
+            <div id="empty-state" class="hidden bg-white rounded-2xl p-8 text-center border border-slate-100 shadow-sm mt-4">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <h3 class="font-bold text-slate-700 mb-1">لا يوجد عمال مسجلين</h3>
+                <p class="text-xs text-slate-500 mb-4">ابدأ بإضافة أول عامل لتسجيل يومياته وحساباته المالية</p>
+                <button onclick="openWorkerModal()" class="bg-sky-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:bg-sky-700 transition">
+                    <i class="fa-solid fa-plus ml-1"></i> إضافة عامل جديد
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- زر الإضافة العائم (Floating Action Button) -->
+    <button onclick="openWorkerModal()" class="fixed bottom-6 left-6 z-20 bg-sky-600 hover:bg-sky-700 text-white w-14 h-14 rounded-2xl shadow-lg shadow-sky-600/30 flex items-center justify-center text-xl transition transform active:scale-90">
+        <i class="fa-solid fa-user-plus"></i>
+    </button>
+
+    <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
+
+    <!-- 1. نافذة إضافة / تعديل عامل -->
+    <div id="worker-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 id="worker-modal-title" class="font-bold text-lg text-slate-800">إضافة عامل جديد</h3>
+                <button onclick="closeModal('worker-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="worker-form" onsubmit="saveWorker(event)" class="space-y-3.5">
+                <input type="hidden" id="worker-id">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اسم العامل الكامل *</label>
+                    <input type="text" id="worker-name" required placeholder="مثال: أحمد محمد علي"
+                        class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-sky-500 bg-slate-50">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">رقم الهاتف</label>
+                        <input type="tel" id="worker-phone" placeholder="77xxxxxxx" dir="ltr"
+                            class="w-full border border-slate-200 rounded-xl p-3 text-sm text-right focus:outline-none focus:border-sky-500 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">التخصص / الدور</label>
+                        <input type="text" id="worker-role" placeholder="فني تمديد / لحام"
+                            class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-sky-500 bg-slate-50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">الأجر اليومي الافتراضي (اختياري)</label>
+                    <input type="number" id="worker-rate" min="0" step="any" placeholder="0"
+                        class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-sky-500 bg-slate-50">
+                    <p class="text-[11px] text-slate-400 mt-1">يُستخدم لتعبئة المبلغ تلقائياً عند إضافة يومية عمل جديدة</p>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="submit" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition">
+                        حفظ البيانات
+                    </button>
+                    <button type="button" onclick="closeModal('worker-modal')" class="px-5 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-sm">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. نافذة إضافة حركة مالية (مستحق / دفعة) -->
+    <div id="transaction-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 id="tx-modal-title" class="font-bold text-lg text-slate-800">تسجيل حركة مالية</h3>
+                    <p id="tx-worker-name" class="text-xs text-sky-600 font-bold"></p>
+                </div>
+                <button onclick="closeModal('transaction-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="transaction-form" onsubmit="saveTransaction(event)" class="space-y-3.5">
+                <input type="hidden" id="tx-worker-id">
+                <input type="hidden" id="tx-type">
+
+                <!-- أزرار التبديل السريع بين مستحق ودفعة -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                    <button type="button" id="btn-type-earning" onclick="setTxType('earning')" class="py-2 rounded-lg text-xs font-bold transition">
+                        <i class="fa-solid fa-plus-circle ml-1"></i> مستحق (له)
+                    </button>
+                    <button type="button" id="btn-type-payment" onclick="setTxType('payment')" class="py-2 rounded-lg text-xs font-bold transition">
+                        <i class="fa-solid fa-minus-circle ml-1"></i> دفعة / سلفة (عليه)
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ *</label>
+                        <input type="number" id="tx-amount" required min="0.01" step="any" placeholder="0.00"
+                            class="w-full border border-slate-200 rounded-xl p-3 text-base font-bold focus:outline-none focus:border-sky-500 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">التاريخ *</label>
+                        <input type="date" id="tx-date" required
+                            class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-sky-500 bg-slate-50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">البيان / الملاحظة *</label>
+                    <input type="text" id="tx-note" required placeholder="مثال: يومية عمل، تركيب برج، سلفة نقدية..."
+                        class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-sky-500 bg-slate-50">
+                    <!-- اقتراحات سريعة للبيان -->
+                    <div id="quick-notes" class="flex flex-wrap gap-1.5 mt-2">
+                        <!-- يتم تعبئتها حسب النوع -->
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="submit" id="tx-submit-btn" class="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm shadow-md transition">
+                        حفظ الحركة
+                    </button>
+                    <button type="button" onclick="closeModal('transaction-modal')" class="px-5 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-sm">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. نافذة كشف الحساب التفصيلي للعامل -->
+    <div id="statement-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-50 w-full max-w-2xl h-[92vh] sm:h-[85vh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl modal-animate overflow-hidden">
+            
+            <!-- رأس كشف الحساب -->
+            <div class="bg-slate-900 text-white p-4 shrink-0">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <div id="stmt-avatar" class="w-11 h-11 rounded-2xl bg-sky-500 flex items-center justify-center font-bold text-lg">
+                            ع
+                        </div>
+                        <div>
+                            <h3 id="stmt-name" class="font-bold text-lg leading-tight">اسم العامل</h3>
+                            <p id="stmt-role-phone" class="text-xs text-slate-400">التخصص • الهاتف</p>
+                        </div>
+                    </div>
+                    <button onclick="closeModal('statement-modal')" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center hover:bg-slate-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- ملخص رصيد العامل -->
+                <div class="grid grid-cols-3 gap-2 bg-slate-800/80 p-3 rounded-2xl text-center">
+                    <div>
+                        <span class="block text-[11px] text-slate-400">إجمالي له</span>
+                        <span id="stmt-earned" class="font-bold text-emerald-400 text-sm">0</span>
+                    </div>
+                    <div class="border-x border-slate-700">
+                        <span class="block text-[11px] text-slate-400">إجمالي عليه</span>
+                        <span id="stmt-paid" class="font-bold text-amber-400 text-sm">0</span>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] text-slate-400">الرصيد المتبقي</span>
+                        <span id="stmt-balance" class="font-extrabold text-sky-400 text-sm">0</span>
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراءات السريعة داخل كشف الحساب -->
+                <div class="grid grid-cols-4 gap-2 mt-3">
+                    <button onclick="openTxFromStatement('earning')" class="bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-plus"></i> مستحق
+                    </button>
+                    <button onclick="openTxFromStatement('payment')" class="bg-amber-600 hover:bg-amber-500 text-white py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-minus"></i> دفعة
+                    </button>
+                    <button onclick="shareWhatsApp()" class="bg-green-600 hover:bg-green-500 text-white py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> واتساب
+                    </button>
+                    <button onclick="copyStatementText()" class="bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                        <i class="fa-regular fa-copy"></i> نسخ
+                    </button>
+                </div>
+            </div>
+
+            <!-- قائمة الحركات المالية -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-2.5" id="stmt-transactions-list">
+                <!-- يتم تعبئتها عبر JS -->
+            </div>
+
+            <!-- تذييل كشف الحساب (تعديل / حذف العامل) -->
+            <div class="bg-white border-t border-slate-200 p-3 flex justify-between items-center shrink-0">
+                <button onclick="editCurrentWorker()" class="text-xs font-bold text-sky-600 px-3 py-2 rounded-lg hover:bg-sky-50">
+                    <i class="fa-solid fa-pen-to-square ml-1"></i> تعديل بيانات العامل
+                </button>
+                <button onclick="confirmDeleteWorker()" class="text-xs font-bold text-rose-600 px-3 py-2 rounded-lg hover:bg-rose-50">
+                    <i class="fa-solid fa-trash-can ml-1"></i> حذف العامل
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. نافذة النسخ الاحتياطي والاستعادة -->
+    <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-bold text-lg text-slate-800">النسخ الاحتياطي والاستعادة</h3>
+                <button onclick="closeModal('backup-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-sky-50 border border-sky-100 rounded-2xl p-3.5 text-xs text-sky-800 leading-relaxed">
+                    <i class="fa-solid fa-circle-info ml-1 text-sky-600"></i>
+                    يتم حفظ جميع بياناتك تلقائياً داخل متصفح هذا الجهاز. يُنصح بتصدير نسخة احتياطية دورياً لحفظها في جوجل درايف أو واتساب.
+                </div>
+
+                <!-- تصدير -->
+                <button onclick="exportData()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                    <i class="fa-solid fa-download"></i> تصدير نسخة احتياطية (JSON)
+                </button>
+
+                <!-- استيراد -->
+                <div class="border-t border-slate-100 pt-3">
+                    <label class="block text-xs font-bold text-slate-600 mb-2">استعادة البيانات من ملف سابق:</label>
+                    <label class="w-full border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition bg-slate-50">
+                        <i class="fa-solid fa-upload text-slate-400 text-xl mb-1"></i>
+                        <span class="text-xs font-bold text-slate-600">اضغط لاختيار ملف النسخة الاحتياطية</span>
+                        <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة تأكيد الحذف المخصصة (بديل confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="font-bold text-base text-slate-800 mb-1">تأكيد الحذف</h3>
+            <p id="confirm-msg" class="text-xs text-slate-500 mb-5">هل أنت متأكد من إتمام هذه العملية؟ لا يمكن التراجع عنها.</p>
+            <div class="flex gap-2">
+                <button id="confirm-yes-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm">
+                    نعم، احذف
+                </button>
+                <button onclick="closeModal('confirm-modal')" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار منبثق (Toast Notification) -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-lg flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">تمت العملية بنجاح</span>
+    </div>
+
+    <!-- ==================== كود البرمجة (JavaScript) ==================== -->
+    <script>
+        // مفتاح التخزين المحلي
+        const STORAGE_KEY = 'network_workers_app_v1';
+
+        // هيكل البيانات الرئيسي
+        let appData = {
+            workers: [],
+            transactions: []
+        };
+
+        // متغير لتتبع العامل المفتوح حالياً في كشف الحساب
+        let currentStatementWorkerId = null;
+
+        // تهيئة التطبيق عند التحميل
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateDashboard();
+            renderWorkers();
+        });
+
+        // تحميل البيانات من localStorage
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    appData = JSON.parse(saved);
+                    if (!Array.isArray(appData.workers)) appData.workers = [];
+                    if (!Array.isArray(appData.transactions)) appData.transactions = [];
+                }
+            } catch (e) {
+                console.error('خطأ في قراءة البيانات:', e);
+                showToast('حدث خطأ في قراءة البيانات المحفوظة', 'error');
+            }
+        }
+
+        // حفظ البيانات في localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                updateDashboard();
+                renderWorkers();
+                if (currentStatementWorkerId) {
+                    renderStatement(currentStatementWorkerId);
+                }
+            } catch (e) {
+                console.error('خطأ في حفظ البيانات:', e);
+                showToast('تعذر حفظ البيانات في المتصفح', 'error');
+            }
+        }
+
+        // تنسيق الأرقام بفواصل الآلاف
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        // حساب ملخص مالي لعامل محدد
+        function getWorkerStats(workerId) {
+            const workerTxs = appData.transactions.filter(t => t.workerId === workerId);
+            let earned = 0;
+            let paid = 0;
+            workerTxs.forEach(t => {
+                if (t.type === 'earning') earned += Number(t.amount);
+                else if (t.type === 'payment') paid += Number(t.amount);
+            });
+            return {
+                earned,
+                paid,
+                balance: earned - paid,
+                count: workerTxs.length
+            };
+        }
+
+        // تحديث لوحة الملخص العلوي (Dashboard)
+        function updateDashboard() {
+            let totalEarned = 0;
+            let totalPaid = 0;
+
+            appData.transactions.forEach(t => {
+                if (t.type === 'earning') totalEarned += Number(t.amount);
+                else if (t.type === 'payment') totalPaid += Number(t.amount);
+            });
+
+            const netBalance = totalEarned - totalPaid;
+
+            document.getElementById('dash-workers-count').textContent = appData.workers.length;
+            document.getElementById('dash-total-earned').textContent = formatNumber(totalEarned);
+            document.getElementById('dash-total-paid').textContent = formatNumber(totalPaid);
+            
+            const netEl = document.getElementById('dash-net-balance');
+            netEl.textContent = formatNumber(netBalance);
+            netEl.className = `text-lg font-extrabold truncate ${netBalance < 0 ? 'text-rose-400' : 'text-sky-400'}`;
+        }
+
+        // عرض قائمة العمال
+        function renderWorkers() {
+            const listEl = document.getElementById('workers-list');
+            const emptyEl = document.getElementById('empty-state');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const filterType = document.getElementById('filter-balance').value;
+
+            let filtered = appData.workers.filter(w => {
+                const matchesSearch = w.name.toLowerCase().includes(searchQuery) || 
+                                      (w.role && w.role.toLowerCase().includes(searchQuery)) ||
+                                      (w.phone && w.phone.includes(searchQuery));
+                if (!matchesSearch) return false;
+
+                const stats = getWorkerStats(w.id);
+                if (filterType === 'positive') return stats.balance > 0;
+                if (filterType === 'negative') return stats.balance < 0;
+                if (filterType === 'zero') return stats.balance === 0;
+                return true;
+            });
+
+            document.getElementById('filtered-count').textContent = `${filtered.length} عامل`;
+
+            if (appData.workers.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            } else {
+                emptyEl.classList.add('hidden');
+            }
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">لا توجد نتائج مطابقة للبحث</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(worker => {
+                const stats = getWorkerStats(worker.id);
+                let balanceColor = 'text-slate-700 bg-slate-100';
+                let balanceLabel = 'مصفّى';
+                
+                if (stats.balance > 0) {
+                    balanceColor = 'text-emerald-700 bg-emerald-50 border border-emerald-200';
+                    balanceLabel = 'له رصيد';
+                } else if (stats.balance < 0) {
+                    balanceColor = 'text-rose-700 bg-rose-50 border border-rose-200';
+                    balanceLabel = 'عليه سلفة';
+                }
+
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 transition hover:border-sky-200">
+                    <div class="flex items-start justify-between gap-2 mb-3" onclick="openStatementModal('${worker.id}')" style="cursor:pointer;">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 font-extrabold flex items-center justify-center text-base shrink-0">
+                                ${worker.name.charAt(0)}
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base leading-snug">${escapeHtml(worker.name)}</h3>
+                                <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                    <span><i class="fa-solid fa-helmet-safety text-slate-400 ml-1"></i>${escapeHtml(worker.role || 'عامل شبكة')}</span>
+                                    ${worker.rate ? `<span>• اليومية: ${formatNumber(worker.rate)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-left shrink-0">
+                            <span class="inline-block px-2.5 py-1 rounded-xl text-xs font-extrabold ${balanceColor}">
+                                ${formatNumber(Math.abs(stats.balance))}
+                            </span>
+                            <span class="block text-[10px] text-slate-400 mt-0.5 text-center">${balanceLabel}</span>
+                        </div>
+                    </div>
+
+                    <!-- أزرار سريعة على بطاقة العامل -->
+                    <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100">
+                        <button onclick="openTransactionModal('${worker.id}', 'earning')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition active:scale-95">
+                            <i class="fa-solid fa-plus"></i> مستحق
+                        </button>
+                        <button onclick="openTransactionModal('${worker.id}', 'payment')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition active:scale-95">
+                            <i class="fa-solid fa-minus"></i> دفعة
+                        </button>
+                        <button onclick="openStatementModal('${worker.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition active:scale-95">
+                            <i class="fa-solid fa-file-invoice"></i> الكشف (${stats.count})
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== إدارة العمال ====================
+
+        function openWorkerModal(workerId = null) {
+            const form = document.getElementById('worker-form');
+            form.reset();
+            document.getElementById('worker-id').value = '';
+
+            if (workerId) {
+                const worker = appData.workers.find(w => w.id === workerId);
+                if (worker) {
+                    document.getElementById('worker-modal-title').textContent = 'تعديل بيانات العامل';
+                    document.getElementById('worker-id').value = worker.id;
+                    document.getElementById('worker-name').value = worker.name;
+                    document.getElementById('worker-phone').value = worker.phone || '';
+                    document.getElementById('worker-role').value = worker.role || '';
+                    document.getElementById('worker-rate').value = worker.rate || '';
+                }
+            } else {
+                document.getElementById('worker-modal-title').textContent = 'إضافة عامل جديد';
+            }
+
+            document.getElementById('worker-modal').classList.remove('hidden');
+        }
+
+        function saveWorker(e) {
+            e.preventDefault();
+            const id = document.getElementById('worker-id').value;
+            const name = document.getElementById('worker-name').value.trim();
+            const phone = document.getElementById('worker-phone').value.trim();
+            const role = document.getElementById('worker-role').value.trim();
+            const rate = parseFloat(document.getElementById('worker-rate').value) || 0;
+
+            if (!name) return;
+
+            if (id) {
+                const index = appData.workers.findIndex(w => w.id === id);
+                if (index !== -1) {
+                    appData.workers[index] = { ...appData.workers[index], name, phone, role, rate };
+                    showToast('تم تحديث بيانات العامل');
+                }
+            } else {
+                const newWorker = {
+                    id: 'w_' + Date.now(),
+                    name,
+                    phone,
+                    role,
+                    rate,
+                    createdAt: new Date().toISOString()
+                };
+                appData.workers.unshift(newWorker);
+                showToast('تمت إضافة العامل بنجاح');
+            }
+
+            saveData();
+            closeModal('worker-modal');
+        }
+
+        function editCurrentWorker() {
+            if (currentStatementWorkerId) {
+                openWorkerModal(currentStatementWorkerId);
+            }
+        }
+
+        function confirmDeleteWorker() {
+            if (!currentStatementWorkerId) return;
+            const worker = appData.workers.find(w => w.id === currentStatementWorkerId);
+            if (!worker) return;
+
+            showConfirm(
+                'حذف العامل نهائياً',
+                `هل أنت متأكد من حذف "${worker.name}" وجميع حركاته المالية؟ لا يمكن التراجع عن هذا الإجراء.`,
+                () => {
+                    appData.workers = appData.workers.filter(w => w.id !== currentStatementWorkerId);
+                    appData.transactions = appData.transactions.filter(t => t.workerId !== currentStatementWorkerId);
+                    saveData();
+                    closeModal('statement-modal');
+                    currentStatementWorkerId = null;
+                    showToast('تم حذف العامل وجميع سجلاته');
+                }
+            );
+        }
+
+        // ==================== إدارة العمليات المالية ====================
+
+        function openTransactionModal(workerId, type = 'earning') {
+            const worker = appData.workers.find(w => w.id === workerId);
+            if (!worker) return;
+
+            document.getElementById('transaction-form').reset();
+            document.getElementById('tx-worker-id').value = worker.id;
+            document.getElementById('tx-worker-name').textContent = `العامل: ${worker.name}`;
+            
+            // تعيين تاريخ اليوم تلقائياً
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('tx-date').value = today;
+
+            setTxType(type, worker.rate);
+            document.getElementById('transaction-modal').classList.remove('hidden');
+        }
+
+        function setTxType(type, defaultRate = null) {
+            document.getElementById('tx-type').value = type;
+            const btnEarning = document.getElementById('btn-type-earning');
+            const btnPayment = document.getElementById('btn-type-payment');
+            const submitBtn = document.getElementById('tx-submit-btn');
+            const quickNotesEl = document.getElementById('quick-notes');
+            const amountInput = document.getElementById('tx-amount');
+
+            if (defaultRate === null) {
+                const wId = document.getElementById('tx-worker-id').value;
+                const w = appData.workers.find(item => item.id === wId);
+                defaultRate = w ? w.rate : 0;
+            }
+
+            if (type === 'earning') {
+                btnEarning.className = 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition';
+                btnPayment.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200 transition';
+                submitBtn.className = 'flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition';
+                submitBtn.textContent = 'حفظ المستحق (له)';
+                
+                if (defaultRate > 0 && !amountInput.value) {
+                    amountInput.value = defaultRate;
+                }
+
+                const suggestions = ['يومية عمل', 'تركيب شبكة', 'صيانة خطوط', 'لحام ألياف', 'إضافي / أوفر تايم'];
+                quickNotesEl.innerHTML = suggestions.map(s => 
+                    `<button type="button" onclick="document.getElementById('tx-note').value='${s}'" class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100">${s}</button>`
+                ).join('');
+            } else {
+                btnPayment.className = 'py-2 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-xs transition';
+                btnEarning.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200 transition';
+                submitBtn.className = 'flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition';
+                submitBtn.textContent = 'حفظ الدفعة / السلفة (عليه)';
+
+                if (amountInput.value == defaultRate) {
+                    amountInput.value = '';
+                }
+
+                const suggestions = ['سلفة نقدية', 'تصفية حساب', 'حوالة مالية', 'مصروف يومي', 'مقدم عمل'];
+                quickNotesEl.innerHTML = suggestions.map(s => 
+                    `<button type="button" onclick="document.getElementById('tx-note').value='${s}'" class="text-[11px] bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg hover:bg-amber-100">${s}</button>`
+                ).join('');
+            }
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const workerId = document.getElementById('tx-worker-id').value;
+            const type = document.getElementById('tx-type').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const date = document.getElementById('tx-date').value;
+            const note = document.getElementById('tx-note').value.trim();
+
+            if (!workerId || !amount || amount <= 0 || !date || !note) return;
+
+            const newTx = {
+                id: 'tx_' + Date.now(),
+                workerId,
+                type,
+                amount,
+                date,
+                note,
+                createdAt: new Date().toISOString()
+            };
+
+            appData.transactions.unshift(newTx);
+            saveData();
+            closeModal('transaction-modal');
+            showToast(type === 'earning' ? 'تم تسجيل المستحق بنجاح' : 'تم تسجيل الدفعة بنجاح');
+        }
+
+        function deleteTransaction(txId) {
+            showConfirm(
+                'حذف الحركة المالية',
+                'هل تريد حذف هذه الحركة المالية من سجل العامل؟',
+                () => {
+                    appData.transactions = appData.transactions.filter(t => t.id !== txId);
+                    saveData();
+                    showToast('تم حذف الحركة المالية');
+                }
+            );
+        }
+
+        // ==================== كشف الحساب التفصيلي ====================
+
+        function openStatementModal(workerId) {
+            currentStatementWorkerId = workerId;
+            renderStatement(workerId);
+            document.getElementById('statement-modal').classList.remove('hidden');
+        }
+
+        function openTxFromStatement(type) {
+            if (currentStatementWorkerId) {
+                openTransactionModal(currentStatementWorkerId, type);
+            }
+        }
+
+        function renderStatement(workerId) {
+            const worker = appData.workers.find(w => w.id === workerId);
+            if (!worker) return;
+
+            const stats = getWorkerStats(workerId);
+
+            document.getElementById('stmt-avatar').textContent = worker.name.charAt(0);
+            document.getElementById('stmt-name').textContent = worker.name;
+            document.getElementById('stmt-role-phone').textContent = `${worker.role || 'عامل شبكة'} ${worker.phone ? '• ' + worker.phone : ''}`;
+
+            document.getElementById('stmt-earned').textContent = formatNumber(stats.earned);
+            document.getElementById('stmt-paid').textContent = formatNumber(stats.paid);
+            
+            const balEl = document.getElementById('stmt-balance');
+            balEl.textContent = formatNumber(stats.balance);
+            balEl.className = `font-extrabold text-sm ${stats.balance < 0 ? 'text-rose-400' : 'text-sky-400'}`;
+
+            // ترتيب الحركات من الأحدث للأقدم
+            const txs = appData.transactions
+                .filter(t => t.workerId === workerId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const listEl = document.getElementById('stmt-transactions-list');
+
+            if (txs.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-receipt text-3xl mb-2 opacity-50"></i>
+                        <p class="text-xs">لا توجد حركات مالية مسجلة لهذا العامل حتى الآن</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = txs.map(tx => {
+                const isEarning = tx.type === 'earning';
+                return `
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-2xs flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl ${isEarning ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'} flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${isEarning ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-800 text-sm">${escapeHtml(tx.note)}</p>
+                            <span class="text-[11px] text-slate-400"><i class="fa-regular fa-calendar ml-1"></i>${tx.date}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-left">
+                            <span class="font-extrabold text-sm ${isEarning ? 'text-emerald-600' : 'text-amber-600'}">
+                                ${isEarning ? '+' : '-'}${formatNumber(tx.amount)}
+                            </span>
+                            <span class="block text-[10px] text-slate-400">${isEarning ? 'له' : 'عليه'}</span>
+                        </div>
+                        <button onclick="deleteTransaction('${tx.id}')" class="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 flex items-center justify-center transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // توليد نص كشف الحساب للمشاركة
+        function generateStatementText(workerId) {
+            const worker = appData.workers.find(w => w.id === workerId);
+            if (!worker) return '';
+
+            const stats = getWorkerStats(workerId);
+            const txs = appData.transactions
+                .filter(t => t.workerId === workerId)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            let text = `*كشف حساب مالي*\n`;
+            text += `الاسم: *${worker.name}*\n`;
+            if (worker.role) text += `التخصص: ${worker.role}\n`;
+            text += `تاريخ الكشف: ${new Date().toLocaleDateString('ar-EG')}\n`;
+            text += `------------------------\n`;
+            text += `✅ إجمالي المستحقات (له): ${formatNumber(stats.earned)}\n`;
+            text += `💸 إجمالي المدفوعات (عليه): ${formatNumber(stats.paid)}\n`;
+            text += `💰 *صافي الرصيد المتبقي: ${formatNumber(stats.balance)}*\n`;
+            text += `------------------------\n`;
+            text += `*تفاصيل الحركات:*\n`;
+
+            if (txs.length === 0) {
+                text += `لا توجد حركات مسجلة.\n`;
+            } else {
+                txs.slice(0, 25).forEach(t => {
+                    const sign = t.type === 'earning' ? '(+ له)' : '(- عليه)';
+                    text += `• ${t.date} | ${t.note}: ${formatNumber(t.amount)} ${sign}\n`;
+                });
+                if (txs.length > 25) {
+                    text += `... (و ${txs.length - 25} حركات أخرى)\n`;
+                }
+            }
+
+            return text;
+        }
+
+        function shareWhatsApp() {
+            if (!currentStatementWorkerId) return;
+            const worker = appData.workers.find(w => w.id === currentStatementWorkerId);
+            const text = generateStatementText(currentStatementWorkerId);
+            const encodedText = encodeURIComponent(text);
+            
+            let url = `https://wa.me/?text=${encodedText}`;
+            if (worker && worker.phone) {
+                // تنظيف رقم الهاتف
+                let cleanPhone = worker.phone.replace(/[^0-9]/g, '');
+                if (cleanPhone.startsWith('00')) cleanPhone = cleanPhone.substring(2);
+                url = `https://wa.me/${cleanPhone}?text=${encodedText}`;
+            }
+            window.open(url, '_blank');
+        }
+
+        function copyStatementText() {
+            if (!currentStatementWorkerId) return;
+            const text = generateStatementText(currentStatementWorkerId);
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ كشف الحساب إلى الحافظة');
+            } catch (err) {
+                showToast('تعذر النسخ، حاول مرة أخرى', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ==================== النسخ الاحتياطي والاستعادة ====================
+
+        function openBackupModal() {
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const dateStr = new Date().toISOString().split('T')[0];
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `workers_backup_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('تم تنزيل ملف النسخة الاحتياطية');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.workers) && Array.isArray(imported.transactions)) {
+                        showConfirm(
+                            'استعادة النسخة الاحتياطية',
+                            `سيتم استبدال البيانات الحالية بـ (${imported.workers.length}) عامل و (${imported.transactions.length}) حركة مالية. هل تريد المتابعة؟`,
+                            () => {
+                                appData = imported;
+                                saveData();
+                                closeModal('backup-modal');
+                                showToast('تمت استعادة البيانات بنجاح');
+                            }
+                        );
+                    } else {
+                        showToast('صيغة الملف غير صحيحة!', 'error');
+                    }
+                } catch (err) {
+                    showToast('تعذر قراءة الملف، تأكد أنه ملف JSON سليم', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== أدوات مساعدة ====================
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            if (modalId === 'statement-modal') {
+                currentStatementWorkerId = null;
+            }
+        }
+
+        function showConfirm(title, message, onConfirmCallback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = message;
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            
+            // إزالة المستمعات السابقة
+            const newBtn = yesBtn.cloneNode(true);
+            yesBtn.parentNode.replaceChild(newBtn, yesBtn);
+            
+            newBtn.addEventListener('click', () => {
+                closeModal('confirm-modal');
+                onConfirmCallback();
+            });
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            if (type === 'error') {
+                iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else {
+                iconEl.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
